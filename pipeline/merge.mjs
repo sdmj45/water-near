@@ -11,13 +11,6 @@ export function distance(a, b) {
   return 6371000 * Math.hypot(dx, dy);
 }
 
-const OSM_TYPE = {
-  Fontaine: 'fountain',
-  Robinet: 'tap',
-  'Point d’eau potable': 'point',
-  'Point d\'eau potable': 'point',
-  'Équipement avec eau potable': 'facility',
-};
 const nn = (v) => (v === '' || v === undefined ? null : v);
 
 // Eau de Paris "fontaines-a-boire" feature.properties -> point
@@ -39,28 +32,13 @@ export function normaliseEdp(p) {
   };
 }
 
-// IDF OSM drinking-water dataset feature.properties -> point
-export function normaliseOsm(p) {
-  const lon = p.geo_point_2d?.lon, lat = p.geo_point_2d?.lat;
-  if (typeof lon !== 'number' || typeof lat !== 'number') return null;
-  return {
-    id: `osm:${p.osm_id}`,
-    lon, lat,
-    type: OSM_TYPE[p.type_point] ?? 'other',
-    model: null, address: null, available: null, outage: null,
-    fee: nn(p.fee), wheelchair: nn(p.wheelchair), bottle: nn(p.bottle),
-    hours: nn(p.opening_hours), seasonal: nn(p.seasonal),
-    name: nn(p.name), operator: nn(p.operator), checked: nn(p.check_date), indoor: nn(p.indoor),
-    osmId: p.osm_id,
-    sources: ['osm'],
-  };
-}
-
 // Eau de Paris is the backbone; each EDP point takes at most one OSM point within the radius
 // (greedy, closest pairs first). Unmatched OSM points are kept. Position and availability come from EDP.
 export function merge(edp, osm, radius = MERGE_RADIUS_M) {
   const pairs = [];
+  const dLat = (radius / 111000) * 1.01;
   edp.forEach((a, i) => osm.forEach((b, j) => {
+    if (Math.abs(a.lat - b.lat) > dLat) return;
     const d = distance(a, b);
     if (d <= radius) pairs.push([d, i, j]);
   }));

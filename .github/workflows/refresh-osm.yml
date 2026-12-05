@@ -1,0 +1,23 @@
+name: refresh-osm
+# One Overpass query for all of France, commits data/osm-france.json. Manual on purpose (OSM usage policy:
+# no scheduled Overpass). Also runs when this pipeline code changes on a claude/* branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: [pipeline/refresh-osm.mjs, pipeline/osm.mjs, .github/workflows/refresh-osm.yml]
+permissions: { contents: write }
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node pipeline/refresh-osm.mjs
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/osm-france.json
+          git diff --cached --quiet || (git commit -m "Refresh OSM France drinking water data" && git push)
