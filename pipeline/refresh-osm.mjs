@@ -12,7 +12,9 @@ async function query(q, attempts = 4) {
       const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'water-near-data/0.1 (one-off national refresh)' }, body: 'data=' + encodeURIComponent(q) });
       const text = await r.text();
       if (!r.ok) throw new Error(`HTTP ${r.status} ${text.slice(0, 120).replace(/\s+/g, ' ')}`);
-      return JSON.parse(text);
+      const j = JSON.parse(text);
+      if (!j.elements?.length) throw new Error('empty result ' + (j.remark || '').slice(0, 100));
+      return j;
     } catch (e) { console.log('  retry', attempt, url, String(e).slice(0, 200)); await sleep(10000 * (attempt + 1)); }
   }
   throw new Error('Overpass failed');
@@ -27,7 +29,7 @@ async function fetchRegion(reg, attempts) {
   await sleep(5000);
 }
 for (const reg of REGIONS) { try { await fetchRegion(reg, 3); } catch { failed.push(reg); console.log('FAILED (will retry at the end):', reg.name); } }
-for (const reg of failed) { await sleep(60000); await fetchRegion(reg, 6); } // a region that still fails fails the whole run: never publish partial data
+for (const reg of failed) { await sleep(60000); await fetchRegion(reg, 12); } // a region that still fails fails the whole run: never publish partial data
 const json = { elements: [...seen.values()] };
 const pts = []; let dropped = 0;
 for (const el of json.elements) { const p = normaliseOsmElement(el); p ? pts.push(p) : dropped++; }
