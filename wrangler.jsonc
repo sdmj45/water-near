@@ -1,0 +1,8 @@
+{
+  // Static-assets-only Worker (no Worker code), same approach as WCNear.
+  // Account ID comes from the CLOUDFLARE_ACCOUNT_ID env var in CI, so nothing is hard-coded here.
+  "name": "water-near",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": { "directory": "web" }
+}
