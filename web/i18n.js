@@ -1,6 +1,10 @@
 export const T = {
   fr: {
-    title: "Eau près de moi — Paris", locate: "Près de moi",
+    locate: "Ma position", locating: "Localisation…", you: "Vous",
+    streetView: "Street View", navigate: "Itinéraire à pied", googleMaps: "Google Maps", appleMaps: "Apple Plans",
+    away: (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`), walk: (m) => `≈ ${Math.max(1, Math.round(m / 80))} min à pied`,
+    northUp: "↑ = nord",
+    title: "Eau près de moi — Paris",
     types: { fountain: "Fontaine", tap: "Robinet", point: "Point d'eau", facility: "Équipement avec eau potable", other: "Autre" },
     fAvail: "Disponibles uniquement", fFree: "Gratuit", fWheel: "Accessible PMR", count: (n, t) => `${n} / ${t} points`,
     na: "Non renseigné", yes: "Oui", no: "Non", limited: "Limité",
@@ -13,7 +17,11 @@ export const T = {
     unnamed: "Point d'eau", geoErr: "Position indisponible",
   },
   en: {
-    title: "Water near me — Paris", locate: "Near me",
+    locate: "My location", locating: "Locating…", you: "You",
+    streetView: "Street View", navigate: "Walking directions", googleMaps: "Google Maps", appleMaps: "Apple Maps",
+    away: (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`), walk: (m) => `≈ ${Math.max(1, Math.round(m / 80))} min walk`,
+    northUp: "↑ = north",
+    title: "Water near me — Paris",
     types: { fountain: "Fountain", tap: "Tap", point: "Water point", facility: "Facility with drinking water", other: "Other" },
     fAvail: "Available only", fFree: "Free", fWheel: "Wheelchair accessible", count: (n, t) => `${n} / ${t} points`,
     na: "Not provided", yes: "Yes", no: "No", limited: "Limited",
@@ -26,7 +34,11 @@ export const T = {
     unnamed: "Water point", geoErr: "Location unavailable",
   },
   'zh-Hans': {
-    title: "附近饮水点 — 巴黎", locate: "我附近",
+    locate: "定位我的位置", locating: "定位中…", you: "你的位置",
+    streetView: "查看街景", navigate: "步行导航", googleMaps: "Google 地图", appleMaps: "Apple 地图",
+    away: (m) => (m < 1000 ? `${Math.round(m / 10) * 10} 米` : `${(m / 1000).toFixed(1)} 公里`), walk: (m) => `步行约 ${Math.max(1, Math.round(m / 80))} 分钟`,
+    northUp: "↑ = 北",
+    title: "附近饮水点 — 巴黎",
     types: { fountain: "饮水喷泉", tap: "水龙头", point: "饮水点", facility: "带饮水的设施", other: "其他" },
     fAvail: "仅显示可用", fFree: "免费", fWheel: "无障碍", count: (n, t) => `${n} / ${t} 个点`,
     na: "未提供", yes: "是", no: "否", limited: "部分",

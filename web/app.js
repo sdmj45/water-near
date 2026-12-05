@@ -8,7 +8,7 @@ const map = L.map('map').setView([48.8566, 2.3522], 13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
 const layer = L.layerGroup().addTo(map);
 let data = { points: [], generated: '' };
-let userMarker;
+var userMarker;
 
 const icons = {};
 // Water-drop pin with a white droplet inside; 30x38 hit area, anchored at the tip.
@@ -44,29 +44,61 @@ function render() {
   $('count').textContent = T[lang].count(n, data.points.length);
 }
 
+const rad = Math.PI / 180;
+function distBearing(from, p) {
+  const dy = (p.lat - from.lat) * rad, dx = (p.lon - from.lon) * rad * Math.cos(((p.lat + from.lat) / 2) * rad);
+  const m = 6371000 * Math.hypot(dx, dy);
+  const b = ((Math.atan2(dx, dy) / rad) + 360) % 360;
+  return { m, b };
+}
+let current = null;
+
+function row(label, html) {
+  return html == null ? '' : `<dt>${label}</dt><dd>${html}</dd>`;
+}
+const has = (v) => v != null;
+const yesNo = (v, t) => (v === 'yes' ? t.yes : v === 'no' ? t.no : v === 'limited' ? t.limited : esc(v));
+
 function showDetail(p) {
+  current = p;
   const t = T[lang];
-  const av = p.available === true ? `<span class="ok">${t.availYes}</span>` : p.available === false ? `<span class="ko">${t.availNo}</span>` : `<span class="na">${t.availUnk}</span>`;
-  let outage = '';
-  if (p.outage) outage = `<dt>${t.reason}</dt><dd>${val(p.outage.reason, t)}</dd><dt>${t.from}</dt><dd>${val(day(p.outage.from), t)}</dd><dt>${t.until}</dt><dd>${val(day(p.outage.to), t)}</dd>`;
+  const av = p.available === true ? `<span class="ok">${t.availYes}</span>` : p.available === false ? `<span class="ko">${t.availNo}</span>` : null;
+  const o = p.outage;
+  const rows = [
+    row(t.type, t.types[p.type]),
+    row(t.avail, av),
+    o && row(t.reason, has(o.reason) ? esc(o.reason) : null),
+    o && row(t.from, has(o.from) ? esc(day(o.from)) : null),
+    o && row(t.until, has(o.to) ? esc(day(o.to)) : null),
+    row(t.fee, has(p.fee) ? yesNo(p.fee, t) : null),
+    row(t.wheel, has(p.wheelchair) ? yesNo(p.wheelchair, t) : null),
+    row(t.bottle, has(p.bottle) ? yesNo(p.bottle, t) : null),
+    row(t.hours, has(p.hours) ? esc(p.hours) : null),
+    row(t.seasonal, has(p.seasonal) ? yesNo(p.seasonal, t) : null),
+    row(t.operator, has(p.operator) ? esc(p.operator) : null),
+    row(t.address, has(p.address) ? esc(p.address) : null),
+    row(t.model, has(p.model) ? esc(p.model) : null),
+    row(t.checked, has(p.checked) ? esc(p.checked) : null),
+  ].filter(Boolean).join('');
+  let where = '';
+  if (userPos) {
+    const { m, b } = distBearing(userPos, p);
+    const rot = Math.round(b - (heading ?? 0));
+    where = `<div class="where"><span class="arrow" style="transform:rotate(${rot}deg)">➤</span><b>${t.away(m)}</b> · ${t.walk(m)}${heading == null ? ` <small>(${t.northUp})</small>` : ''}</div>`;
+  }
+  const ll = `${p.lat},${p.lon}`;
+  const links = `<div class="links">
+    <a href="https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=walking" target="_blank" rel="noopener">🧭 ${t.navigate} · ${t.googleMaps}</a>
+    <a href="https://maps.apple.com/?daddr=${ll}&dirflg=w" target="_blank" rel="noopener">🧭 ${t.navigate} · ${t.appleMaps}</a>
+    <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}" target="_blank" rel="noopener">👁 ${t.streetView}</a></div>`;
   const src = p.sources.map((s) => t[s]).join(' + ');
   const osm = p.osmId ? ` · <a href="https://www.openstreetmap.org/${esc(p.osmId)}" target="_blank" rel="noopener">${t.viewOsm}</a>` : '';
   $('detail').innerHTML = `<button class="x" aria-label="close">×</button>
-    <h2>${p.name ? esc(p.name) : t.types[p.type] || t.unnamed}</h2>
-    <dl><dt>${t.type}</dt><dd>${t.types[p.type]}</dd>
-    <dt>${t.avail}</dt><dd>${av}</dd>${outage}
-    <dt>${t.fee}</dt><dd>${yn(p.fee, t)}</dd>
-    <dt>${t.wheel}</dt><dd>${yn(p.wheelchair, t)}</dd>
-    <dt>${t.bottle}</dt><dd>${yn(p.bottle, t)}</dd>
-    <dt>${t.hours}</dt><dd>${val(p.hours, t)}</dd>
-    <dt>${t.seasonal}</dt><dd>${yn(p.seasonal, t)}</dd>
-    <dt>${t.operator}</dt><dd>${val(p.operator, t)}</dd>
-    <dt>${t.address}</dt><dd>${val(p.address, t)}</dd>
-    <dt>${t.model}</dt><dd>${val(p.model, t)}</dd>
-    <dt>${t.checked}</dt><dd>${val(p.checked, t)}</dd></dl>
+    <h2>${p.name ? esc(p.name) : t.types[p.type] || t.unnamed}</h2>${where}${links}
+    <dl>${rows}</dl>
     <div class="src">${t.source}: ${src}${osm}</div>`;
   $('detail').hidden = false;
-  $('detail').querySelector('.x').onclick = () => ($('detail').hidden = true);
+  $('detail').querySelector('.x').onclick = () => { $('detail').hidden = true; current = null; };
 }
 
 function drawChrome() {
@@ -91,12 +123,42 @@ $('filters').addEventListener('change', (e) => {
   render();
 });
 $('lang').onchange = (e) => { lang = e.target.value; localStorage.setItem('lang', lang); drawChrome(); render(); };
-$('locate').onclick = () => navigator.geolocation.getCurrentPosition((pos) => {
-  const ll = [pos.coords.latitude, pos.coords.longitude];
-  userMarker?.remove();
-  userMarker = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 2, fillColor: '#e8710a', fillOpacity: 1 }).addTo(map);
-  map.setView(ll, 16);
-}, () => alert(T[lang].geoErr));
+let userPos = null, heading = null, watchId = null, accCircle, firstFix = true;
+const meIcon = L.divIcon({
+  className: 'me', iconSize: [34, 34], iconAnchor: [17, 17],
+  html: '<div class="me-arrow"><svg viewBox="0 0 34 34" width="34" height="34"><path d="M17 1 L26 18 L17 14 L8 18 Z" fill="#e8710a" stroke="#fff" stroke-width="1.5"/></svg></div><div class="me-dot"></div>',
+});
+function setHeading(h) {
+  heading = h;
+  const el = userMarker?.getElement()?.querySelector('.me-arrow');
+  if (el) { el.style.opacity = h == null ? 0 : 1; el.style.transform = `rotate(${h ?? 0}deg)`; }
+  if (current) showDetail(current);
+}
+function onFix(pos) {
+  userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+  const ll = [userPos.lat, userPos.lon];
+  if (!userMarker) userMarker = L.marker(ll, { icon: meIcon, interactive: false, zIndexOffset: 1000 }).addTo(map);
+  else userMarker.setLatLng(ll);
+  accCircle ? accCircle.setLatLng(ll).setRadius(pos.coords.accuracy) : (accCircle = L.circle(ll, { radius: pos.coords.accuracy, color: '#e8710a', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(map));
+  if (pos.coords.heading != null && !Number.isNaN(pos.coords.heading)) setHeading(pos.coords.heading);
+  if (firstFix) { firstFix = false; map.setView(ll, 16); $('locate').textContent = T[lang].locate; }
+  else if (current) showDetail(current);
+}
+function onOrient(e) {
+  const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? (360 - e.alpha) % 360 : null);
+  if (h != null) setHeading(h);
+}
+$('locate').onclick = async () => {
+  if (watchId != null) { // already tracking: recentre
+    if (userPos) map.setView([userPos.lat, userPos.lon], 16);
+    return;
+  }
+  try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  window.addEventListener('deviceorientationabsolute', onOrient);
+  window.addEventListener('deviceorientation', onOrient);
+  $('locate').textContent = T[lang].locating;
+  watchId = navigator.geolocation.watchPosition(onFix, () => { alert(T[lang].geoErr); watchId = null; firstFix = true; $('locate').textContent = T[lang].locate; }, { enableHighAccuracy: true, maximumAge: 5000 });
+};
 
 data = await (await fetch('data/points.json')).json();
 for (const k of Object.keys(T.fr.types)) state.types.add(k);
