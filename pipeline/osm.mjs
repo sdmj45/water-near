@@ -32,15 +32,17 @@ export function normaliseOsmElement(el) {
 const iso = (c) => `["ISO3166-2"="${c}"]`;
 export const REGIONS = [
   ...['FR-ARA', 'FR-BFC', 'FR-BRE', 'FR-CVL', 'FR-GES', 'FR-HDF', 'FR-IDF', 'FR-NOR', 'FR-NAQ', 'FR-OCC', 'FR-PDL', 'FR-PAC'].map((c) => ({ name: c, filter: iso(c) })),
-  { name: 'Corse', filter: '["name"="Corse"]["boundary"="administrative"]["admin_level"="4"]' },
+  { name: 'Corse', bbox: '41.30,8.50,43.05,9.60' },
 ];
 
-export const regionQuery = (r) => `[out:json][timeout:240];
-area${r.filter}->.a;
-(
-  nwr["amenity"="drinking_water"](area.a);
-  nwr["amenity"="fountain"]["drinking_water"="yes"](area.a);
-  nwr["man_made"="water_tap"]["drinking_water"="yes"](area.a);
-  nwr["natural"="spring"]["drinking_water"="yes"](area.a);
+export const regionQuery = (r) => {
+  const sel = r.bbox ? `(${r.bbox})` : '(area.a)';
+  return `[out:json][timeout:240];
+${r.bbox ? '' : `area${r.filter}->.a;\n`}(
+  nwr["amenity"="drinking_water"]${sel};
+  nwr["amenity"="fountain"]["drinking_water"="yes"]${sel};
+  nwr["man_made"="water_tap"]["drinking_water"="yes"]${sel};
+  nwr["natural"="spring"]["drinking_water"="yes"]${sel};
 );
 out center tags;`;
+};
