@@ -6,8 +6,12 @@ const state = { types: new Set(), avail: false, free: false, wheel: false };
 const $ = (id) => document.getElementById(id);
 const map = L.map('map').setView([48.8566, 2.3522], 13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-const layer = L.layerGroup().addTo(map);
-let data = { points: [], generated: '' };
+const MIN_ZOOM = 9;
+const cluster = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 55, showCoverageOnHover: false, disableClusteringAtZoom: 18 }).addTo(map);
+const bubbles = L.layerGroup().addTo(map);
+let data = { generated: '', counts: { total: 0 }, tiles: {} };
+const loaded = new Map(); // tile key -> points
+const loading = new Map();
 var userMarker;
 
 const icons = {};
@@ -32,16 +36,48 @@ function visible(p) {
   return true;
 }
 
-function render() {
-  layer.clearLayers();
+const markerFor = (p) => L.marker([p.lat, p.lon], { icon: dropIcon(color(p)), keyboard: false, riseOnHover: true }).on('click', () => showDetail(p));
+
+function render() { // rebuild all markers (filters changed)
+  cluster.clearLayers();
   let n = 0;
-  for (const p of data.points) {
-    if (!visible(p)) continue;
-    n++;
-    L.marker([p.lat, p.lon], { icon: dropIcon(color(p)), keyboard: false, riseOnHover: true })
-      .on('click', () => showDetail(p)).addTo(layer);
+  const ms = [];
+  for (const pts of loaded.values()) for (const p of pts) if (visible(p)) { ms.push(markerFor(p)); n++; }
+  cluster.addLayers(ms);
+  updateCount(n);
+}
+function updateCount(n) {
+  const el = $('count');
+  if (!el) return;
+  el.textContent = map.getZoom() < MIN_ZOOM ? T[lang].zoomHint : T[lang].count(n ?? cluster.getLayers().length, data.counts.total);
+}
+function drawBubbles() {
+  bubbles.clearLayers();
+  if (map.getZoom() >= MIN_ZOOM) return;
+  for (const [k, t] of Object.entries(data.tiles)) {
+    const size = 34 + Math.min(26, Math.log10(t.n) * 8);
+    L.marker([t.lat, t.lon], { keyboard: false, icon: L.divIcon({ className: 'bubble', iconSize: [size, size], html: `<span style="width:${size}px;height:${size}px;line-height:${size}px">${t.n}</span>` }) })
+      .on('click', () => map.setView([t.lat, t.lon], MIN_ZOOM + 1)).addTo(bubbles);
   }
-  $('count').textContent = T[lang].count(n, data.points.length);
+}
+async function loadTile(k) {
+  if (loaded.has(k)) return;
+  if (!loading.has(k)) loading.set(k, fetch(`data/tiles/${k}.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
+  const pts = await loading.get(k);
+  loading.delete(k);
+  if (loaded.has(k)) return;
+  loaded.set(k, pts);
+  cluster.addLayers(pts.filter(visible).map(markerFor));
+}
+async function refreshView() {
+  drawBubbles();
+  if (map.getZoom() < MIN_ZOOM) { cluster.clearLayers(); loaded.clear(); updateCount(); return; }
+  const b = map.getBounds();
+  const keys = [];
+  for (let x = Math.floor(b.getWest()); x <= Math.floor(b.getEast()); x++) for (let y = Math.floor(b.getSouth()); y <= Math.floor(b.getNorth()); y++) if (data.tiles[`${x}_${y}`]) keys.push(`${x}_${y}`);
+  if (!cluster.getLayers().length && loaded.size) render();
+  await Promise.all(keys.map(loadTile));
+  updateCount();
 }
 
 const rad = Math.PI / 180;
@@ -134,7 +170,7 @@ $('filters').addEventListener('change', (e) => {
   else state[k] = on;
   render();
 });
-$('lang').onchange = (e) => { lang = e.target.value; localStorage.setItem('lang', lang); drawChrome(); render(); };
+$('lang').onchange = (e) => { lang = e.target.value; localStorage.setItem('lang', lang); drawChrome(); render(); updateCount(); drawBubbles(); };
 let userPos = null, heading = null, watchId = null, accCircle, firstFix = true;
 const meIcon = L.divIcon({
   className: 'me', iconSize: [34, 34], iconAnchor: [17, 17],
@@ -172,7 +208,9 @@ $('locate').onclick = async () => {
   watchId = navigator.geolocation.watchPosition(onFix, () => { alert(T[lang].geoErr); watchId = null; firstFix = true; $('locate').textContent = T[lang].locate; }, { enableHighAccuracy: true, maximumAge: 5000 });
 };
 
-data = await (await fetch('data/points.json')).json();
+const idx = await (await fetch('data/index.json')).json();
+data = { generated: idx.generated, counts: idx.counts, tiles: idx.tiles };
 for (const k of Object.keys(T.fr.types)) state.types.add(k);
 drawChrome();
-render();
+map.on('moveend', refreshView);
+await refreshView();
