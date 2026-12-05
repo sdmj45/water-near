@@ -21,3 +21,5 @@ main{flex:1;position:relative;min-height:0}
 footer{padding:6px 12px;font-size:12px;background:#eef4f8;color:#345}
 footer a{color:#0b5c8a}
 @media(max-width:600px){#detail{top:auto;height:55%;right:8px;left:8px;width:auto}}
+.drop{background:none;border:0;filter:drop-shadow(0 1px 2px #0005)}
+.drop svg{display:block}
