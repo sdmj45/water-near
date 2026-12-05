@@ -28,12 +28,15 @@ export function normaliseOsmElement(el) {
   };
 }
 
-export const OVERPASS_QUERY = `[out:json][timeout:300];
-area["ISO3166-1"="FR"][admin_level=2]->.fr;
+// Metropolitan regions (ISO 3166-2). One query per region keeps each Overpass request small.
+export const REGIONS = ['FR-ARA', 'FR-BFC', 'FR-BRE', 'FR-CVL', 'FR-COR', 'FR-GES', 'FR-HDF', 'FR-IDF', 'FR-NOR', 'FR-NAQ', 'FR-OCC', 'FR-PDL', 'FR-PAC'];
+
+export const regionQuery = (iso) => `[out:json][timeout:240];
+area["ISO3166-2"="${iso}"]->.a;
 (
-  nwr["amenity"="drinking_water"](area.fr);
-  nwr["amenity"="fountain"]["drinking_water"="yes"](area.fr);
-  nwr["man_made"="water_tap"]["drinking_water"="yes"](area.fr);
-  nwr["natural"="spring"]["drinking_water"="yes"](area.fr);
+  nwr["amenity"="drinking_water"](area.a);
+  nwr["amenity"="fountain"]["drinking_water"="yes"](area.a);
+  nwr["man_made"="water_tap"]["drinking_water"="yes"](area.a);
+  nwr["natural"="spring"]["drinking_water"="yes"](area.a);
 );
 out center tags;`;

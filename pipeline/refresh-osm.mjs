@@ -1,21 +1,30 @@
 // One Overpass query for all of France (run manually, NOT on a schedule: OSM usage policy).
 // Writes data/osm-france.json and prints statistics. Run: node pipeline/refresh-osm.mjs
 import { mkdir, writeFile } from 'node:fs/promises';
-import { OVERPASS_QUERY, normaliseOsmElement } from './osm.mjs';
+import { REGIONS, normaliseOsmElement, regionQuery } from './osm.mjs';
 
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-let json;
-for (const url of ENDPOINTS) {
-  try {
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'water-near-data/0.1 (one-off national refresh)' }, body: 'data=' + encodeURIComponent(OVERPASS_QUERY) });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    json = await r.json();
-    console.log('overpass ok:', url, 'elements:', json.elements.length);
-    break;
-  } catch (e) { console.log('overpass failed:', url, String(e)); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function query(q) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const url = ENDPOINTS[attempt % ENDPOINTS.length];
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'water-near-data/0.1 (one-off national refresh)' }, body: 'data=' + encodeURIComponent(q) });
+      const text = await r.text();
+      if (!r.ok) throw new Error(`HTTP ${r.status} ${text.slice(0, 120).replace(/\s+/g, ' ')}`);
+      return JSON.parse(text);
+    } catch (e) { console.log('  retry', attempt, url, String(e).slice(0, 200)); await sleep(15000 * (attempt + 1)); }
+  }
+  throw new Error('Overpass failed');
 }
-if (!json) throw new Error('all Overpass endpoints failed');
-
+const seen = new Map();
+for (const iso of REGIONS) {
+  const j = await query(regionQuery(iso));
+  for (const el of j.elements) seen.set(`${el.type}/${el.id}`, el);
+  console.log(iso, 'elements', j.elements.length, 'cumulative', seen.size);
+  await sleep(5000);
+}
+const json = { elements: [...seen.values()] };
 const pts = []; let dropped = 0;
 for (const el of json.elements) { const p = normaliseOsmElement(el); p ? pts.push(p) : dropped++; }
 const byType = {}, fill = {};
