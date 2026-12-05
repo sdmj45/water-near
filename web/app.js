@@ -11,12 +11,12 @@ let data = { points: [], generated: '' };
 var userMarker;
 
 const icons = {};
-// Water-drop pin with a white droplet inside; 30x38 hit area, anchored at the tip.
+// Tap (faucet) icon on a round badge, 34x34 hit area, centred on the point.
 const dropIcon = (c) => icons[c] ||= L.divIcon({
   className: 'drop',
-  iconSize: [30, 38],
-  iconAnchor: [15, 37],
-  html: `<svg viewBox="0 0 30 38" width="30" height="38" aria-hidden="true"><path d="M15 1C9 9 4 15 4 22a11 11 0 0 0 22 0C26 15 21 9 15 1z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M15 12c-3.5 4.5-6 7.5-6 10.5a6 6 0 0 0 12 0c0-3-2.5-6-6-10.5z" fill="#fff" fill-opacity=".9"/></svg>`,
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
+  html: `<svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="${c}" stroke="#fff" stroke-width="2"/><g fill="#fff"><rect x="11" y="7" width="8" height="2.4" rx="1.2"/><rect x="14" y="9" width="2.4" height="4"/><rect x="8" y="12.5" width="16" height="4.5" rx="2"/><rect x="20" y="15" width="4.5" height="5" rx="1.5"/><path d="M22.2 22.2c-1.3 1.7-2 2.8-2 3.6a2 2 0 0 0 4 0c0-.8-.7-1.9-2-3.6z"/></g></svg>`,
 });
 const color = (p) => (p.available === false ? '#b3261e' : p.available === true ? '#0b5c8a' : '#6b8aa0');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
