@@ -1,11 +1,10 @@
 name: deploy
 # Builds the dataset from the open sources and deploys web/ as a Cloudflare Workers static-assets site.
 # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Optional manual path. Normal deploys come from Cloudflare's Git integration (Workers Builds),
+# which runs `node pipeline/build-data.mjs` then `npx wrangler deploy` on every push to main.
 on:
   workflow_dispatch:
-  schedule: [{ cron: '30 5 * * *' }]
-  push:
-    branches: [main]
 concurrency: { group: deploy, cancel-in-progress: true }
 jobs:
   deploy:
