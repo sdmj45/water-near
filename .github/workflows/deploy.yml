@@ -1,0 +1,22 @@
+name: deploy
+# Builds the dataset from the open sources and deploys web/ as a Cloudflare Workers static-assets site.
+# Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Optional manual path. Normal deploys come from Cloudflare's Git integration (Workers Builds),
+# which runs `node pipeline/build-data.mjs` then `npx wrangler deploy` on every push to main.
+on:
+  workflow_dispatch:
+concurrency: { group: deploy, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test test/merge.test.mjs
+      - run: node pipeline/build-data.mjs
+      - name: Deploy
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
