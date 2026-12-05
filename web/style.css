@@ -35,3 +35,4 @@ footer a{color:#0b5c8a}
 #detail .fb summary{cursor:pointer;color:#0b5c8a}
 #detail .fb select,#detail .fb button{margin:8px 6px 4px 0;background:#eef4f8;border:1px solid #cfdde7}
 #detail .fb small{display:block;color:#567}
+.bubble{background:none;border:0}.bubble span{display:block;text-align:center;border-radius:50%;background:#0b5c8acc;color:#fff;font-weight:600;border:2px solid #fff;box-shadow:0 1px 4px #0006;cursor:pointer}

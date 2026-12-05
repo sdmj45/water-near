@@ -1,23 +1,24 @@
-// Fetch both open datasets, merge, write web/data/points.json. Run: node pipeline/build-data.mjs
-import { mkdir, writeFile } from 'node:fs/promises';
-import { inParis, merge, normaliseEdp, normaliseOsm } from './merge.mjs';
+// Merge data/osm-france.json (national OSM) with live Eau de Paris data, write web/data tiles.
+// Run: node pipeline/build-data.mjs
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { merge, normaliseEdp } from './merge.mjs';
+import { buildTiles } from './tiles.mjs';
 
-const B = 'https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets';
-const URLS = {
-  edp: `${B}/fontaines-a-boire/exports/geojson`,
-  osm: `${B}/points-d-eau-potable-en-ile-de-france-openstreetmap/exports/geojson`,
-};
-const load = async (k, norm) => {
-  const r = await fetch(URLS[k]);
-  if (!r.ok) throw new Error(`${k}: HTTP ${r.status}`);
-  const j = await r.json();
-  return j.features.map((f) => norm(f.properties || {})).filter((p) => p && inParis(p.lon, p.lat));
-};
-const [edp, osm] = [await load('edp', normaliseEdp), await load('osm', normaliseOsm)];
-if (edp.length < 500 || osm.length < 500) throw new Error(`suspiciously small input: edp=${edp.length} osm=${osm.length}`);
-const points = merge(edp, osm).map((p) => ({ ...p, lon: +p.lon.toFixed(6), lat: +p.lat.toFixed(6) }));
-const both = points.filter((p) => p.sources.length === 2).length;
-const out = { generated: new Date().toISOString(), counts: { edp: edp.length, osm: osm.length, merged: both, total: points.length }, points };
-await mkdir('web/data', { recursive: true });
-await writeFile('web/data/points.json', JSON.stringify(out));
-console.log(JSON.stringify(out.counts), 'unavailable:', points.filter((p) => p.available === false).length);
+const EDP_URL = 'https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/fontaines-a-boire/exports/geojson';
+const osm = JSON.parse(await readFile('data/osm-france.json', 'utf8')).points.map((p) => ({ model: null, address: null, available: null, outage: null, fee: null, wheelchair: null, bottle: null, hours: null, seasonal: null, name: null, operator: null, checked: null, indoor: null, ...p }));
+let edp = [];
+try {
+  const r = await fetch(EDP_URL);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  edp = (await r.json()).features.map((f) => normaliseEdp(f.properties || {})).filter(Boolean);
+} catch (e) {
+  console.log('WARNING: Eau de Paris unavailable, building with OSM only:', String(e));
+}
+if (osm.length < 1000) throw new Error(`suspiciously small OSM input: ${osm.length}`);
+const points = merge(edp, osm);
+const { index, tiles } = buildTiles(points);
+await rm('web/data', { recursive: true, force: true });
+await mkdir('web/data/tiles', { recursive: true });
+for (const [k, pts] of tiles) await writeFile(`web/data/tiles/${k}.json`, JSON.stringify(pts));
+await writeFile('web/data/index.json', JSON.stringify(index));
+console.log(JSON.stringify({ ...index.counts, edp: edp.length, osm: osm.length, unavailable: points.filter((p) => p.available === false).length }));
