@@ -1,5 +1,8 @@
 export const T = {
   fr: {
+    fbTitle: "Signaler un problème", fbSend: "Envoyer", fbThanks: "Merci ! Votre signalement a été enregistré.", fbErr: "Envoi impossible, réessayez plus tard.",
+    fbKinds: { CONFIRMED: "C'est correct, le point existe", OUT_OF_ORDER: "Hors service", WORKING_AGAIN: "Fonctionne à nouveau", WRONG_LOCATION: "Position incorrecte", GONE: "N'existe plus" },
+    fbPrivacy: "Choix fixes, sans texte libre ni compte. Aucune adresse IP n'est conservée. Un signalement ne modifie pas la carte automatiquement.",
     locate: "Ma position", locating: "Localisation…", you: "Vous",
     streetView: "Street View", navigate: "Itinéraire à pied", googleMaps: "Google Maps", appleMaps: "Apple Plans",
     away: (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`), walk: (m) => `≈ ${Math.max(1, Math.round(m / 80))} min à pied`,
@@ -17,6 +20,9 @@ export const T = {
     unnamed: "Point d'eau", geoErr: "Position indisponible",
   },
   en: {
+    fbTitle: "Report a problem", fbSend: "Send", fbThanks: "Thanks! Your report was saved.", fbErr: "Could not send, please try again later.",
+    fbKinds: { CONFIRMED: "Correct, it is here", OUT_OF_ORDER: "Out of service", WORKING_AGAIN: "Working again", WRONG_LOCATION: "Wrong location", GONE: "No longer exists" },
+    fbPrivacy: "Fixed choices only, no free text or account. No IP address is stored. A report does not change the map automatically.",
     locate: "My location", locating: "Locating…", you: "You",
     streetView: "Street View", navigate: "Walking directions", googleMaps: "Google Maps", appleMaps: "Apple Maps",
     away: (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`), walk: (m) => `≈ ${Math.max(1, Math.round(m / 80))} min walk`,
@@ -34,6 +40,9 @@ export const T = {
     unnamed: "Water point", geoErr: "Location unavailable",
   },
   'zh-Hans': {
+    fbTitle: "反馈问题", fbSend: "提交", fbThanks: "谢谢！已收到你的反馈。", fbErr: "提交失败，请稍后再试。",
+    fbKinds: { CONFIRMED: "信息正确，点位存在", OUT_OF_ORDER: "停用/不出水", WORKING_AGAIN: "已恢复可用", WRONG_LOCATION: "位置不对", GONE: "已不存在" },
+    fbPrivacy: "仅固定选项，无自由文字、无需账号，不保存 IP。反馈不会自动修改地图。",
     locate: "定位我的位置", locating: "定位中…", you: "你的位置",
     streetView: "查看街景", navigate: "步行导航", googleMaps: "Google 地图", appleMaps: "Apple 地图",
     away: (m) => (m < 1000 ? `${Math.round(m / 10) * 10} 米` : `${(m / 1000).toFixed(1)} 公里`), walk: (m) => `步行约 ${Math.max(1, Math.round(m / 80))} 分钟`,

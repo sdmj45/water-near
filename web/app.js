@@ -96,8 +96,20 @@ function showDetail(p) {
   $('detail').innerHTML = `<button class="x" aria-label="close">×</button>
     <h2>${p.name ? esc(p.name) : t.types[p.type] || t.unnamed}</h2>${where}${links}
     <dl>${rows}</dl>
-    <div class="src">${t.source}: ${src}${osm}</div>`;
+    <div class="src">${t.source}: ${src}${osm}</div>
+    <details class="fb"><summary>${t.fbTitle}</summary>
+      <select id="fb-kind">${Object.entries(t.fbKinds).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
+      <button id="fb-send" type="button">${t.fbSend}</button>
+      <p id="fb-msg" role="status"></p><small>${t.fbPrivacy}</small></details>`;
   $('detail').hidden = false;
+  $('fb-send').onclick = async () => {
+    $('fb-send').disabled = true;
+    try {
+      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pointId: p.id, kind: $('fb-kind').value }) });
+      $('fb-msg').textContent = r.ok ? t.fbThanks : t.fbErr;
+    } catch { $('fb-msg').textContent = t.fbErr; }
+    $('fb-send').disabled = false;
+  };
   $('detail').querySelector('.x').onclick = () => { $('detail').hidden = true; current = null; };
 }
 

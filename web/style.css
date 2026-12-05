@@ -31,3 +31,7 @@ footer a{color:#0b5c8a}
 .me{background:none;border:0}
 .me-dot{position:absolute;left:11px;top:11px;width:12px;height:12px;border-radius:50%;background:#e8710a;border:2px solid #fff;box-shadow:0 0 0 2px #e8710a55}
 .me-arrow{position:absolute;inset:0;opacity:0;transition:transform .2s}
+#detail .fb{margin-top:10px;border-top:1px solid #e1e8ee;padding-top:8px}
+#detail .fb summary{cursor:pointer;color:#0b5c8a}
+#detail .fb select,#detail .fb button{margin:8px 6px 4px 0;background:#eef4f8;border:1px solid #cfdde7}
+#detail .fb small{display:block;color:#567}

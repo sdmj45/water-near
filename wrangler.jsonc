@@ -1,8 +1,10 @@
 {
-  // Static-assets-only Worker (no Worker code), same approach as WCNear.
-  // Account ID comes from the CLOUDFLARE_ACCOUNT_ID env var in CI, so nothing is hard-coded here.
+  // Static assets + a small Worker for /api/feedback (D1). Account ID comes from CI env / Workers Builds.
   "name": "water-near",
+  "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "assets": { "directory": "web" }
+  "assets": { "directory": "web", "run_worker_first": ["/api/*"] },
+  // No database_id on purpose: wrangler provisions the D1 database on first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "water-near-feedback" }]
 }
