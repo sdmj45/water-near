@@ -23,3 +23,15 @@ footer a{color:#0b5c8a}
 @media(max-width:600px){#detail{top:auto;height:55%;right:8px;left:8px;width:auto}}
 .drop{background:none;border:0;filter:drop-shadow(0 1px 2px #0005)}
 .drop svg{display:block}
+#detail .where{display:flex;align-items:center;gap:8px;margin:6px 0;color:#12202b}
+#detail .arrow{display:inline-block;font-size:22px;color:#e8710a;transition:transform .3s}
+#detail .links{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+#detail .links a{display:block;padding:8px 10px;background:#0b5c8a;color:#fff;border-radius:8px;text-decoration:none}
+#detail .links a:last-child{background:#eef4f8;color:#0b5c8a;border:1px solid #cfdde7}
+.me{background:none;border:0}
+.me-dot{position:absolute;left:11px;top:11px;width:12px;height:12px;border-radius:50%;background:#e8710a;border:2px solid #fff;box-shadow:0 0 0 2px #e8710a55}
+.me-arrow{position:absolute;inset:0;opacity:0;transition:transform .2s}
+#detail .fb{margin-top:10px;border-top:1px solid #e1e8ee;padding-top:8px}
+#detail .fb summary{cursor:pointer;color:#0b5c8a}
+#detail .fb select,#detail .fb button{margin:8px 6px 4px 0;background:#eef4f8;border:1px solid #cfdde7}
+#detail .fb small{display:block;color:#567}
