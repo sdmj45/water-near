@@ -1,6 +1,7 @@
 // One Overpass query for all of France (run manually, NOT on a schedule: OSM usage policy).
 // Writes data/osm-france.json and prints statistics. Run: node pipeline/refresh-osm.mjs
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { REGIONS, normaliseOsmElement, regionQuery } from './osm.mjs';
 
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -21,15 +22,24 @@ async function query(q, attempts = 4) {
 }
 const seen = new Map();
 const failed = [];
+const CACHE = 'data/osm-cache'; // per-region results survive failed runs (Overpass is flaky); removed after a complete run
 async function fetchRegion(reg, attempts) {
-  const j = await query(regionQuery(reg), attempts);
-  if (!j.elements.length) throw new Error(`${reg.name} returned 0 elements`);
-  for (const el of j.elements) seen.set(`${el.type}/${el.id}`, el);
-  console.log(reg.name, 'elements', j.elements.length, 'cumulative', seen.size);
-  await sleep(5000);
+  const file = `${CACHE}/${reg.name}.json`;
+  let elements;
+  if (existsSync(file)) { elements = JSON.parse(await readFile(file, 'utf8')); console.log(reg.name, 'from cache', elements.length); }
+  else {
+    elements = (await query(regionQuery(reg), attempts)).elements;
+    await mkdir(CACHE, { recursive: true });
+    await writeFile(file, JSON.stringify(elements));
+    await sleep(5000);
+  }
+  for (const el of elements) seen.set(`${el.type}/${el.id}`, el);
+  console.log(reg.name, 'elements', elements.length, 'cumulative', seen.size);
 }
 for (const reg of REGIONS) { try { await fetchRegion(reg, 3); } catch { failed.push(reg); console.log('FAILED (will retry at the end):', reg.name); } }
-for (const reg of failed) { await sleep(60000); await fetchRegion(reg, 12); } // a region that still fails fails the whole run: never publish partial data
+const still = [];
+for (const reg of failed) { await sleep(60000); try { await fetchRegion(reg, 6); } catch { still.push(reg.name); } }
+if (still.length) { console.error('INCOMPLETE, rerun to continue from cache:', still.join()); process.exit(1); } // never publish partial data
 const json = { elements: [...seen.values()] };
 const pts = []; let dropped = 0;
 for (const el of json.elements) { const p = normaliseOsmElement(el); p ? pts.push(p) : dropped++; }
@@ -44,3 +54,4 @@ console.log(JSON.stringify({ total: pts.length, dropped, elementKinds: kinds, by
 await mkdir('data', { recursive: true });
 const compact = pts.map((p) => { const o = {}; for (const [k, v] of Object.entries(p)) if (v != null) o[k] = v; o.lon = +p.lon.toFixed(6); o.lat = +p.lat.toFixed(6); return o; });
 await writeFile('data/osm-france.json', JSON.stringify({ fetched: new Date().toISOString(), count: compact.length, points: compact }));
+await rm(CACHE, { recursive: true, force: true });
