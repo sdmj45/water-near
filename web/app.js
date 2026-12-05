@@ -4,12 +4,20 @@ const saved = localStorage.getItem('lang');
 let lang = saved in T ? saved : (navigator.language || 'fr').startsWith('zh') ? 'zh-Hans' : (navigator.language || '').startsWith('en') ? 'en' : 'fr';
 const state = { types: new Set(), avail: false, free: false, wheel: false };
 const $ = (id) => document.getElementById(id);
-const map = L.map('map', { preferCanvas: true }).setView([48.8566, 2.3522], 13);
+const map = L.map('map').setView([48.8566, 2.3522], 13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
 const layer = L.layerGroup().addTo(map);
 let data = { points: [], generated: '' };
 let userMarker;
 
+const icons = {};
+// Water-drop pin with a white droplet inside; 30x38 hit area, anchored at the tip.
+const dropIcon = (c) => icons[c] ||= L.divIcon({
+  className: 'drop',
+  iconSize: [30, 38],
+  iconAnchor: [15, 37],
+  html: `<svg viewBox="0 0 30 38" width="30" height="38" aria-hidden="true"><path d="M15 1C9 9 4 15 4 22a11 11 0 0 0 22 0C26 15 21 9 15 1z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M15 12c-3.5 4.5-6 7.5-6 10.5a6 6 0 0 0 12 0c0-3-2.5-6-6-10.5z" fill="#fff" fill-opacity=".9"/></svg>`,
+});
 const color = (p) => (p.available === false ? '#b3261e' : p.available === true ? '#0b5c8a' : '#6b8aa0');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const yn = (v, t) => (v == null ? `<span class="na">${t.na}</span>` : v === 'yes' ? t.yes : v === 'no' ? t.no : v === 'limited' ? t.limited : esc(v));
@@ -30,7 +38,7 @@ function render() {
   for (const p of data.points) {
     if (!visible(p)) continue;
     n++;
-    L.circleMarker([p.lat, p.lon], { radius: 7, weight: 1.5, color: '#fff', fillColor: color(p), fillOpacity: 0.9 })
+    L.marker([p.lat, p.lon], { icon: dropIcon(color(p)), keyboard: false, riseOnHover: true })
       .on('click', () => showDetail(p)).addTo(layer);
   }
   $('count').textContent = T[lang].count(n, data.points.length);
