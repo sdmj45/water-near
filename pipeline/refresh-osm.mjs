@@ -21,6 +21,7 @@ const seen = new Map();
 const failed = [];
 async function fetchRegion(reg, attempts) {
   const j = await query(regionQuery(reg), attempts);
+  if (!j.elements.length) throw new Error(`${reg.name} returned 0 elements`);
   for (const el of j.elements) seen.set(`${el.type}/${el.id}`, el);
   console.log(reg.name, 'elements', j.elements.length, 'cumulative', seen.size);
   await sleep(5000);

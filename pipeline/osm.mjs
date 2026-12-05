@@ -31,7 +31,8 @@ export function normaliseOsmElement(el) {
 // Metropolitan regions. One query per region keeps each Overpass request small.
 const iso = (c) => `["ISO3166-2"="${c}"]`;
 export const REGIONS = [
-  ...['FR-ARA', 'FR-BFC', 'FR-BRE', 'FR-CVL', 'FR-GES', 'FR-HDF', 'FR-IDF', 'FR-NOR', 'FR-NAQ', 'FR-OCC', 'FR-PDL', 'FR-PAC'].map((c) => ({ name: c, filter: iso(c) })),
+  ...['FR-ARA', 'FR-BFC', 'FR-BRE', 'FR-GES', 'FR-HDF', 'FR-IDF', 'FR-NOR', 'FR-NAQ', 'FR-OCC', 'FR-PDL', 'FR-PAC'].map((c) => ({ name: c, filter: iso(c) })),
+  { name: 'FR-CVL', bbox: '46.30,0.05,48.95,3.15' },
   { name: 'Corse', bbox: '41.30,8.50,43.05,9.60' },
 ];
 
